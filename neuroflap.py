@@ -88,3 +88,44 @@ class FlappyEnv:
         self.rng = np.random.default_rng(seed)
         self.single_agent = single_agent
         self.reset()
+
+    def reset(self):
+        self.bird_y = np.full(self.pop, HEIGHT / 2, dtype=float)
+        self.bird_vel = np.zeros(self.pop, dtype=float)
+        self.alive = np.ones(self.pop, dtype=bool)
+        self.fitness = np.zeros(self.pop, dtype=float)
+        self.pipes_passed = np.zeros(self.pop, dtype=int)
+        self.pipes = self._make_initial_pipes()
+        self.step_count = 0
+
+    def _make_initial_pipes(self):
+        pipes = []
+        x = WIDTH + 100
+        for _ in range(6):
+            gap_y = self.rng.uniform(60, HEIGHT - 60 - PIPE_GAP) + PIPE_GAP / 2
+            pipes.append({"x": float(x), "gap_y": gap_y, "scored": False})
+            x += PIPE_SPACING
+        return pipes
+
+    def _next_pipe_for_bird(self):
+        for p in self.pipes:
+            if p["x"] + PIPE_WIDTH >= BIRD_X - BIRD_RADIUS:
+                return p
+        return self.pipes[-1]
+
+    def get_observations(self):
+        pipe = self._next_pipe_for_bird()
+        dist = (pipe["x"] - BIRD_X) / WIDTH
+        gap_top = (pipe["gap_y"] - PIPE_GAP / 2) / HEIGHT
+        gap_bot = (pipe["gap_y"] + PIPE_GAP / 2) / HEIGHT
+        obs = np.zeros((self.pop, N_INPUTS))
+        obs[:, 0] = self.bird_y / HEIGHT
+        obs[:, 1] = np.clip(self.bird_vel / MAX_FALL_SPEED, -1, 1)
+        obs[:, 2] = dist
+        obs[:, 3] = gap_top
+        obs[:, 4] = gap_bot
+        return obs
+
+    def step(self, flap_decisions):
+        self.step_count += 1
+        flap_decisions = flap_decisions & self.alive
