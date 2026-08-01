@@ -129,3 +129,54 @@ class FlappyEnv:
     def step(self, flap_decisions):
         self.step_count += 1
         flap_decisions = flap_decisions & self.alive
+
+        self.bird_vel = np.where(flap_decisions, FLAP_VELOCITY, self.bird_vel + GRAVITY)
+        self.bird_vel = np.clip(self.bird_vel, FLAP_VELOCITY, MAX_FALL_SPEED)
+        self.bird_y = self.bird_y + self.bird_vel * self.alive
+
+        # move pipes
+        for p in self.pipes:
+            p["x"] -= PIPE_SPEED
+        if self.pipes[0]["x"] < -PIPE_WIDTH:
+            self.pipes.pop(0)
+            last_x = self.pipes[-1]["x"]
+            gap_y = self.rng.uniform(60, HEIGHT - 60 - PIPE_GAP) + PIPE_GAP / 2
+            self.pipes.append({"x": last_x + PIPE_SPACING, "gap_y": gap_y, "scored": False})
+
+        # collisions
+        out_of_bounds = (self.bird_y < 0) | (self.bird_y > HEIGHT)
+        collided = np.zeros(self.pop, dtype=bool)
+        for p in self.pipes:
+            overlapping_x = (p["x"] < BIRD_X + BIRD_RADIUS) & (p["x"] + PIPE_WIDTH > BIRD_X - BIRD_RADIUS)
+            top_edge = p["gap_y"] - PIPE_GAP / 2
+            bot_edge = p["gap_y"] + PIPE_GAP / 2
+            in_gap = (self.bird_y - BIRD_RADIUS > top_edge) & (self.bird_y + BIRD_RADIUS < bot_edge)
+            hit = overlapping_x & (~in_gap)
+            collided |= hit
+
+            if not p["scored"] and p["x"] + PIPE_WIDTH < BIRD_X - BIRD_RADIUS:
+                p["scored"] = True
+                self.pipes_passed += self.alive.astype(int)
+
+        newly_dead = self.alive & (out_of_bounds | collided)
+        self.alive &= ~(out_of_bounds | collided)
+
+        self.fitness += self.alive * 1.0
+        self.fitness += newly_dead * 0.0
+
+        return self.alive.any()
+
+    # -------- rendering (single-agent replay) --------
+    def render_frame(self, bird_idx=0, generation=None, score=None):
+        img = Image.new("RGB", (WIDTH, HEIGHT), (18, 22, 38))
+        draw = ImageDraw.Draw(img)
+        for i in range(0, WIDTH, 40):
+            draw.line([(i, 0), (i, HEIGHT)], fill=(24, 28, 46), width=1)
+
+        for p in self.pipes:
+            top_edge = p["gap_y"] - PIPE_GAP / 2
+            bot_edge = p["gap_y"] + PIPE_GAP / 2
+            draw.rectangle([p["x"], 0, p["x"] + PIPE_WIDTH, top_edge], fill=(60, 200, 130))
+            draw.rectangle([p["x"], bot_edge, p["x"] + PIPE_WIDTH, HEIGHT], fill=(60, 200, 130))
+            draw.rectangle([p["x"] - 3, top_edge - 14, p["x"] + PIPE_WIDTH + 3, top_edge], fill=(40, 160, 100))
+            draw.rectangle([p["x"] - 3, bot_edge, p["x"] + PIPE_WIDTH + 3, bot_edge + 14], fill=(40, 160, 100))
