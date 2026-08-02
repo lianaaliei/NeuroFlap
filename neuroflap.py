@@ -265,3 +265,55 @@ def evolve(pop_size=150, generations=60, elite_frac=0.08, seed=42):
             child = mutate(child)
             new_genomes.append(child)
         genomes = np.array(new_genomes)
+
+        print(f"Gen {gen+1:3d}/{generations} | best fitness {fitness.max():7.1f} "
+              f"| mean {fitness.mean():7.1f} | pipes passed (best) {max_pipes}")
+
+    return best_genome_ever, history_best, history_mean, history_pipes
+
+
+# ---------------------------------------------------------------------------
+# Outputs
+# ---------------------------------------------------------------------------
+def plot_progress(history_best, history_mean, history_pipes, out_path):
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 7), sharex=True)
+    fig.patch.set_facecolor("#0B0F19")
+    gens = np.arange(1, len(history_best) + 1)
+
+    for ax in (ax1, ax2):
+        ax.set_facecolor("#131a2b")
+        ax.tick_params(colors="white")
+        for spine in ax.spines.values():
+            spine.set_color("#333a4d")
+
+    ax1.plot(gens, history_best, color="#22D3EE", linewidth=2, label="Best fitness")
+    ax1.plot(gens, history_mean, color="#7C3AED", linewidth=1.5, alpha=0.8, label="Mean fitness")
+    ax1.set_ylabel("Fitness", color="white")
+    ax1.set_title("NeuroFlap — Evolution Progress", color="white", fontsize=14)
+    leg = ax1.legend(facecolor="#131a2b", labelcolor="white")
+
+    ax2.plot(gens, history_pipes, color="#FACC15", linewidth=2)
+    ax2.set_ylabel("Pipes passed (best)", color="white")
+    ax2.set_xlabel("Generation", color="white")
+
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=140, facecolor="#0B0F19")
+    plt.close(fig)
+
+
+def render_replay(genome, out_prefix, seed=999, max_frames=900):
+    env = FlappyEnv(pop_size=1, seed=seed)
+    brains = Brains(genome.reshape(1, -1))
+    frames = []
+    score = 0
+    for step in range(max_frames):
+        obs = env.get_observations()
+        decisions = brains.decide(obs)
+        alive_any = env.step(decisions)
+        score = int(env.pipes_passed[0])
+        if step % 2 == 0:
+            frames.append(env.render_frame(bird_idx=0, generation="best", score=score))
+        if not alive_any:
+            for _ in range(6):
+                frames.append(env.render_frame(bird_idx=0, generation="best", score=score))
+            break
