@@ -180,3 +180,43 @@ class FlappyEnv:
             draw.rectangle([p["x"], bot_edge, p["x"] + PIPE_WIDTH, HEIGHT], fill=(60, 200, 130))
             draw.rectangle([p["x"] - 3, top_edge - 14, p["x"] + PIPE_WIDTH + 3, top_edge], fill=(40, 160, 100))
             draw.rectangle([p["x"] - 3, bot_edge, p["x"] + PIPE_WIDTH + 3, bot_edge + 14], fill=(40, 160, 100))
+
+        by = self.bird_y[bird_idx]
+        draw.ellipse([BIRD_X - BIRD_RADIUS, by - BIRD_RADIUS, BIRD_X + BIRD_RADIUS, by + BIRD_RADIUS],
+                     fill=(255, 205, 60), outline=(255, 255, 255))
+        eye_x = BIRD_X + 5
+        draw.ellipse([eye_x - 2, by - 6, eye_x + 2, by - 2], fill=(30, 30, 30))
+
+        label = f"Gen {generation}" if generation is not None else ""
+        if score is not None:
+            label += f"   Score {score}"
+        draw.text((10, 10), label, fill=(230, 230, 240))
+        return img
+
+
+# ---------------------------------------------------------------------------
+# Genetic algorithm
+# ---------------------------------------------------------------------------
+def evaluate_population(genomes, seed):
+    """Average fitness across two different pipe layouts so agents generalize
+    instead of memorizing one specific sequence of gaps."""
+    total_fitness = np.zeros(genomes.shape[0])
+    max_pipes = 0
+    for s_offset in (0, 777):
+        env = FlappyEnv(pop_size=genomes.shape[0], seed=seed + s_offset)
+        brains = Brains(genomes)
+        for _ in range(MAX_STEPS):
+            obs = env.get_observations()
+            decisions = brains.decide(obs)
+            alive_any = env.step(decisions)
+            if not alive_any:
+                break
+        total_fitness += env.fitness + env.pipes_passed * 150.0
+        max_pipes = max(max_pipes, env.pipes_passed.max())
+    return total_fitness / 2, max_pipes
+
+
+def tournament_select(genomes, fitness, k=4):
+    idx = np.random.randint(0, len(genomes), size=k)
+    best = idx[np.argmax(fitness[idx])]
+    return genomes[best]
