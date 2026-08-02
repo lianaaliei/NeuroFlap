@@ -220,3 +220,48 @@ def tournament_select(genomes, fitness, k=4):
     idx = np.random.randint(0, len(genomes), size=k)
     best = idx[np.argmax(fitness[idx])]
     return genomes[best]
+
+
+def crossover(parent_a, parent_b):
+    mask = np.random.rand(GENOME_SIZE) < 0.5
+    child = np.where(mask, parent_a, parent_b)
+    return child
+
+
+def mutate(genome, rate=0.12, strength=0.5):
+    mask = np.random.rand(GENOME_SIZE) < rate
+    genome = genome.copy()
+    genome[mask] += np.random.normal(0, strength, mask.sum())
+    return genome
+
+
+def evolve(pop_size=150, generations=60, elite_frac=0.08, seed=42):
+    rng = np.random.default_rng(seed)
+    genomes = rng.normal(0, 1.0, (pop_size, GENOME_SIZE))
+
+    history_best, history_mean, history_pipes = [], [], []
+    best_genome_ever, best_fitness_ever = None, -np.inf
+
+    n_elite = max(2, int(pop_size * elite_frac))
+
+    for gen in range(generations):
+        fitness, max_pipes = evaluate_population(genomes, seed=gen)
+        history_best.append(fitness.max())
+        history_mean.append(fitness.mean())
+        history_pipes.append(max_pipes)
+
+        if fitness.max() > best_fitness_ever:
+            best_fitness_ever = fitness.max()
+            best_genome_ever = genomes[np.argmax(fitness)].copy()
+
+        order = np.argsort(-fitness)
+        elites = genomes[order[:n_elite]]
+
+        new_genomes = [g.copy() for g in elites]
+        while len(new_genomes) < pop_size:
+            pa = tournament_select(genomes, fitness)
+            pb = tournament_select(genomes, fitness)
+            child = crossover(pa, pb)
+            child = mutate(child)
+            new_genomes.append(child)
+        genomes = np.array(new_genomes)
