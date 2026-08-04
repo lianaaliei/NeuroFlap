@@ -317,3 +317,34 @@ def render_replay(genome, out_prefix, seed=999, max_frames=900):
             for _ in range(6):
                 frames.append(env.render_frame(bird_idx=0, generation="best", score=score))
             break
+
+    gif_path = f"{out_prefix}_best.gif"
+    png_path = f"{out_prefix}_best.png"
+    frames[len(frames) // 2].save(png_path)
+    frames[0].save(gif_path, save_all=True, append_images=frames[1:], duration=35, loop=0)
+    return gif_path, png_path, score
+
+
+def main():
+    parser = argparse.ArgumentParser(description="NeuroFlap — neuroevolution AI learns to play Flappy Bird")
+    parser.add_argument("--population", type=int, default=150)
+    parser.add_argument("--generations", type=int, default=60)
+    parser.add_argument("--out", default="neuroflap")
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args()
+
+    print(f"Evolving a population of {args.population} birds over {args.generations} generations...\n")
+    best_genome, hist_best, hist_mean, hist_pipes = evolve(
+        pop_size=args.population, generations=args.generations, seed=args.seed
+    )
+
+    progress_path = f"{args.out}_progress.png"
+    plot_progress(hist_best, hist_mean, hist_pipes, progress_path)
+    print(f"\nSaved progress chart: {progress_path}")
+
+    gif_path, png_path, score = render_replay(best_genome, args.out)
+    print(f"Saved best-agent replay: {gif_path} (scored {score} pipes)")
+
+
+if __name__ == "__main__":
+    main()
