@@ -289,7 +289,7 @@ def plot_progress(history_best, history_mean, history_pipes, out_path):
     ax1.plot(gens, history_best, color="#22D3EE", linewidth=2, label="Best fitness")
     ax1.plot(gens, history_mean, color="#7C3AED", linewidth=1.5, alpha=0.8, label="Mean fitness")
     ax1.set_ylabel("Fitness", color="white")
-    ax1.set_title("NeuroFlap — Evolution Progress", color="white", fontsize=14)
+    ax1.set_title("NeuroFlap · Evolution Progress", color="white", fontsize=14)
     leg = ax1.legend(facecolor="#131a2b", labelcolor="white")
 
     ax2.plot(gens, history_pipes, color="#FACC15", linewidth=2)
@@ -326,7 +326,7 @@ def render_replay(genome, out_prefix, seed=999, max_frames=900):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="NeuroFlap — neuroevolution agent learns to play Flappy Bird")
+    parser = argparse.ArgumentParser(description="NeuroFlap · neuroevolution agent learns to play Flappy Bird")
     parser.add_argument("--population", type=int, default=150)
     parser.add_argument("--generations", type=int, default=60)
     parser.add_argument("--out", default="neuroflap")
