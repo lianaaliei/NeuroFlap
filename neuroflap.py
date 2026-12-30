@@ -1,8 +1,8 @@
 """
-NeuroFlap — AI That Teaches Itself to Play Flappy Bird
+NeuroFlap: A Neural Network That Teaches Itself to Play Flappy Bird
 ========================================================
 A population of small neural networks, all starting as random noise, evolve
-across generations — through selection, crossover, and mutation — into
+across generations: through selection, crossover, and mutation, into
 agents that can expertly dodge an endless stream of pipes.
 
 No PyTorch. No TensorFlow. No Gym/RL library. Everything is built from
@@ -10,14 +10,14 @@ first principles with just numpy:
   - The neural network (forward pass = matrix multiplies + sigmoid)
   - The genetic algorithm (elitism, tournament selection, crossover, mutation)
   - The physics simulation (gravity, flap impulse, pipe collision)
-  - The whole population is simulated *simultaneously*, fully vectorized —
+  - The whole population is simulated *simultaneously*, fully vectorized,
     150 birds' brains all evaluated in a single matrix operation per frame.
 
 Usage:
     python neuroflap.py --generations 60 --population 150 --out neuroflap
 Produces:
-    <out>_progress.png   — fitness curve across generations (proof of learning)
-    <out>_best.gif        — a replay of the best evolved bird playing live
+    <out>_progress.png  : fitness curve across generations (proof of learning)
+    <out>_best.gif       : a replay of the best evolved bird playing live
 """
 
 import argparse
@@ -46,7 +46,7 @@ MAX_STEPS = 1200
 
 
 # ---------------------------------------------------------------------------
-# Neural network — fully vectorized across the whole population at once
+# Neural network: fully vectorized across the whole population at once
 # ---------------------------------------------------------------------------
 N_INPUTS = 5
 N_HIDDEN = 8
@@ -326,7 +326,7 @@ def render_replay(genome, out_prefix, seed=999, max_frames=900):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="NeuroFlap — neuroevolution AI learns to play Flappy Bird")
+    parser = argparse.ArgumentParser(description="NeuroFlap — neuroevolution agent learns to play Flappy Bird")
     parser.add_argument("--population", type=int, default=150)
     parser.add_argument("--generations", type=int, default=60)
     parser.add_argument("--out", default="neuroflap")
